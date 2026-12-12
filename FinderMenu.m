@@ -21,7 +21,7 @@
     NSURL *folder = [FIFinderSyncController defaultController].targetedURL;
     if (!folder.isFileURL) return nil;
     NSMenu *menu = [NSMenu new];
-    NSMenuItem *item = [menu addItemWithTitle:@"在终端中打开"
+    NSMenuItem *item = [menu addItemWithTitle:@"TerminalHere"
                                        action:@selector(openHere:)
                                 keyEquivalent:@""];
     item.image = [NSImage imageWithSystemSymbolName:@"terminal" accessibilityDescription:@"终端"];

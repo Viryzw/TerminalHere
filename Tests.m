@@ -1,7 +1,7 @@
 #import "FolderLink.h"
 int main(void) {
     @autoreleasepool {
-        for (NSString *path in @[@"/", @"/Users/wayne/Documents/Projects/supermimic_ws", @"/tmp/访达测试 Test's folder", @"/tmp/a?b#c%20&d+e", @"/tmp/😊 $HOME; \n"]) {
+        for (NSString *path in @[@"/", [NSHomeDirectory() stringByAppendingPathComponent:@"Documents/Projects/TerminalHere"], @"/tmp/访达测试 Test's folder", @"/tmp/a?b#c%20&d+e", @"/tmp/😊 $HOME; \n"]) {
             NSURL *folder = [NSURL fileURLWithPath:path isDirectory:YES];
             NSCAssert([THFolder(THLink(folder)).path isEqualToString:path], @"Path changed: %@", path);
         }

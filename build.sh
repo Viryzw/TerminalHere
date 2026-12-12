@@ -2,7 +2,7 @@
 set -euo pipefail
 cd "$(dirname "$0")"
 out="${1:-$PWD/build}"
-app="$out/在终端中打开.app"
+app="$out/TerminalHere.app"
 menu="$app/Contents/PlugIns/TerminalHereMenu.appex"
 if [[ -e "$app" || -L "$app" ]]; then
   echo "目标已存在，请指定另一个构建目录。"; exit 1

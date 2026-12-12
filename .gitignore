@@ -1,2 +1,7 @@
 .DS_Store
 build/
+
+# Local DMG packaging
+/package.sh
+/packaging/
+*.dmg

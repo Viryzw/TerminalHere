@@ -50,21 +50,70 @@
     }];
 }
 
+- (NSString *)extensionInstructions {
+    if (@available(macOS 15.0, *)) {
+        return @"在「文件提供程序」中打开 TerminalHere 开关，然后点「完成」。\n\n如果只打开了「登录项与扩展」，请在「扩展」下找到 TerminalHere 或「文件提供程序」，点右侧的详情按钮。";
+    }
+    return @"前往「系统设置」→「隐私与安全性」→「扩展」→「已添加的扩展」，勾选 TerminalHere 的访达扩展。";
+}
+
+// Settings links vary by OS. Keep the app alive until Launch Services responds.
+- (void)openExtensionSettings:(NSArray<NSString *> *)links {
+    if (!links.count) {
+        NSAlert *alert = [NSAlert new];
+        alert.messageText = @"无法打开扩展设置";
+        alert.informativeText = [self extensionInstructions];
+        [alert addButtonWithTitle:@"好"];
+        [NSApp activate];
+        [alert runModal];
+        self.showingSettings = NO;
+        [self finishIfIdle];
+        return;
+    }
+    NSWorkspaceOpenConfiguration *config = [NSWorkspaceOpenConfiguration configuration];
+    config.activates = YES;
+    config.promptsUserIfNeeded = NO;
+    [[NSWorkspace sharedWorkspace] openURL:[NSURL URLWithString:links.firstObject]
+                            configuration:config
+                        completionHandler:^(NSRunningApplication *app, NSError *error) {
+        dispatch_async(dispatch_get_main_queue(), ^{
+            if (error || !app) {
+                [self openExtensionSettings:[links subarrayWithRange:NSMakeRange(1, links.count - 1)]];
+                return;
+            }
+            self.showingSettings = NO;
+            [self finishIfIdle];
+        });
+    }];
+}
+
 - (void)applicationDidFinishLaunching:(NSNotification *)notification {
     if (self.didReceiveFolder) return;
     self.showingSettings = YES;
     [NSApp activate];
     BOOL enabled = [FIFinderSyncController isExtensionEnabled];
     NSAlert *panel = [NSAlert new];
-    panel.messageText = enabled ? @"访达菜单已启用" : @"启用「在终端中打开」";
+    panel.messageText = enabled ? @"访达菜单已启用" : @"启用「TerminalHere」";
     panel.informativeText = enabled
-        ? @"在访达文件夹的空白处点按右键，或用双指轻点触控板，然后选择「在终端中打开」。\n\n关闭此窗口后仍可使用。请保留本应用。"
-        : @"请在「系统设置」的「通用」→「登录项与扩展」中，找到「在终端中打开」，启用访达扩展。\n\n随后在访达文件夹的空白处点按右键，选择「在终端中打开」。";
+        ? @"在访达文件夹的空白处点按右键，或用双指轻点触控板，然后选择「TerminalHere」。\n\n关闭此窗口后仍可使用。请保留本应用。"
+        : [[self extensionInstructions] stringByAppendingString:@"\n\n启用后，在访达文件夹的空白处点按右键，选择「TerminalHere」。"];
     [panel addButtonWithTitle:enabled ? @"完成" : @"打开系统设置"];
     [panel addButtonWithTitle:enabled ? @"管理扩展…" : @"稍后"];
     NSModalResponse reply = [panel runModal];
     if (reply == (enabled ? NSAlertSecondButtonReturn : NSAlertFirstButtonReturn)) {
-        [FIFinderSyncController showExtensionManagementInterface];
+        // Finder Sync appears under File Providers, separate from Finder Quick Actions.
+        if (@available(macOS 15.0, *)) {
+            [self openExtensionSettings:@[
+                @"x-apple.systempreferences:com.apple.ExtensionsPreferences?extensionPointIdentifier=com.apple.fileprovider-nonui",
+                @"x-apple.systempreferences:com.apple.LoginItems-Settings.extension?ExtensionItems"
+            ]];
+        } else {
+            [self openExtensionSettings:@[
+                @"x-apple.systempreferences:com.apple.ExtensionsPreferences",
+                @"x-apple.systempreferences:com.apple.settings.PrivacySecurity.extension"
+            ]];
+        }
+        return;
     }
     self.showingSettings = NO;
     [self finishIfIdle];
